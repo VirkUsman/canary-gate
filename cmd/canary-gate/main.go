@@ -71,7 +71,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cs, err := clientset(*kubeconfig)
+	cs, err := buildClient(*kubeconfig)
 	if err != nil {
 		return err
 	}
@@ -108,6 +108,9 @@ func printQueries(w io.Writer, cfg *config.Config, spec health.Spec) {
 	}
 	fmt.Fprintf(w, "freshness (limit %s)\n  %s\n", spec.MaxStaleness, spec.Metrics.LastSeen())
 }
+
+// buildClient is a variable so the end-to-end test can swap in a fake.
+var buildClient = clientset
 
 func clientset(kubeconfig string) (kubernetes.Interface, error) {
 	var rc *rest.Config
