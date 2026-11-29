@@ -14,6 +14,13 @@ import (
 	"github.com/VirkUsman/canary-gate/internal/slo"
 )
 
+// Window is one long/short burn-rate pair as written in the file.
+type Window struct {
+	Long  time.Duration `yaml:"long"`
+	Short time.Duration `yaml:"short"`
+	Burn  float64       `yaml:"burn"`
+}
+
 // Config is the whole file.
 type Config struct {
 	Namespace string `yaml:"namespace"`
@@ -35,12 +42,8 @@ type Config struct {
 	} `yaml:"prometheus"`
 
 	SLO struct {
-		Objective float64 `yaml:"objective"`
-		Windows   []struct {
-			Long  time.Duration `yaml:"long"`
-			Short time.Duration `yaml:"short"`
-			Burn  float64       `yaml:"burn"`
-		} `yaml:"windows"`
+		Objective     float64       `yaml:"objective"`
+		Windows       []Window      `yaml:"windows"`
 		LatencyP99    time.Duration `yaml:"latencyP99"`
 		LatencyWindow time.Duration `yaml:"latencyWindow"`
 	} `yaml:"slo"`
@@ -111,11 +114,7 @@ func (c *Config) defaults() {
 	}
 	if len(c.SLO.Windows) == 0 {
 		for _, p := range slo.DefaultPairs() {
-			c.SLO.Windows = append(c.SLO.Windows, struct {
-				Long  time.Duration `yaml:"long"`
-				Short time.Duration `yaml:"short"`
-				Burn  float64       `yaml:"burn"`
-			}{p.Long, p.Short, p.Burn})
+			c.SLO.Windows = append(c.SLO.Windows, Window(p))
 		}
 	}
 	if c.Metrics.Requests == "" {
