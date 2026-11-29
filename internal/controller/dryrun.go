@@ -13,22 +13,34 @@ import (
 type DryRun struct {
 	Inner Actuator
 	Out   io.Writer
+
+	last string
 }
 
 // Init reads the Deployments.
-func (d DryRun) Init(ctx context.Context) error { return d.Inner.Init(ctx) }
+func (d *DryRun) Init(ctx context.Context) error { return d.Inner.Init(ctx) }
 
 // SetStep prints the change it would have made.
-func (d DryRun) SetStep(_ context.Context, percent int, st string) error {
-	fmt.Fprintf(d.Out, "dry-run: would set canary to %d%% (state %s)\n", percent, st)
+func (d *DryRun) SetStep(_ context.Context, percent int, st string) error {
+	d.say(fmt.Sprintf("dry-run: would set canary to %d%% (state %s)", percent, st))
 	return nil
 }
 
 // Restore prints the rollback it would have made.
-func (d DryRun) Restore(_ context.Context, st string) error {
-	fmt.Fprintf(d.Out, "dry-run: would restore all replicas to stable and drain the canary (state %s)\n", st)
+func (d *DryRun) Restore(_ context.Context, st string) error {
+	d.say(fmt.Sprintf("dry-run: would restore all replicas to stable and drain the canary (state %s)", st))
 	return nil
 }
 
 // Ready checks only that the real stable fleet is fully ready.
-func (d DryRun) Ready(ctx context.Context, _ int) error { return d.Inner.Ready(ctx, 0) }
+func (d *DryRun) Ready(ctx context.Context, _ int) error { return d.Inner.Ready(ctx, 0) }
+
+// say prints a line unless it repeats the previous one: the controller
+// reasserts the current step on every tick and that should not scroll.
+func (d *DryRun) say(line string) {
+	if line == d.last {
+		return
+	}
+	d.last = line
+	fmt.Fprintln(d.Out, line)
+}
