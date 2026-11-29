@@ -140,7 +140,7 @@ func parse(body []byte) (Sample, error) {
 
 func pair(v [2]json.RawMessage) (Sample, error) {
 	var ts float64
-	if err := json.Unmarshal(v[0], &ts); err != nil || math.IsNaN(ts) || math.IsInf(ts, 0) {
+	if err := json.Unmarshal(v[0], &ts); err != nil || math.IsNaN(ts) || ts < 0 || ts > 1e11 {
 		return Sample{}, fmt.Errorf("%w: bad timestamp %s", ErrBadResponse, string(v[0]))
 	}
 	var raw string
