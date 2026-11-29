@@ -92,3 +92,19 @@ func TestValidation(t *testing.T) {
 		}
 	}
 }
+
+// Regression: found by the evaluator tests. Floating point put the burn of a
+// 1.44% error ratio at 14.399999999999991, just under the 14.4 threshold.
+func TestThresholdSurvivesFloatingPoint(t *testing.T) {
+	burn := BurnRate(0.0144, 0.999)
+	if burn >= 14.4 {
+		t.Skip("this platform rounds the other way; nothing to guard")
+	}
+	p := Pair{Long: time.Hour, Short: 5 * time.Minute, Burn: 14.4}
+	if !p.Breached(burn, burn) {
+		t.Fatalf("burn %v should count as 14.4x", burn)
+	}
+	if p.Breached(14.39, 14.39) {
+		t.Fatal("tolerance is too wide")
+	}
+}

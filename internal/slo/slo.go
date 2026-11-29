@@ -69,5 +69,9 @@ func (p Pair) Validate() error {
 // Breached reports whether the pair fires for the given burn rates. NaN on
 // either side never fires: callers must treat missing data separately.
 func (p Pair) Breached(longBurn, shortBurn float64) bool {
-	return longBurn >= p.Burn && shortBurn >= p.Burn
+	// 1 - 0.999 is 0.0010000000000000009 in float64, so a ratio of exactly
+	// 0.0144 gives a burn of 14.399999999999991 and would miss a 14.4 threshold.
+	// A relative tolerance of one part in a billion closes that gap.
+	min := p.Burn * (1 - 1e-9)
+	return longBurn >= min && shortBurn >= min
 }
