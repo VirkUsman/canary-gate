@@ -39,6 +39,9 @@ func (r *Rollout) Total() int32 { return r.total }
 // canary gets the rounded-up share but never all of it before step 100, so
 // there is always a stable replica to fall back on.
 func Split(total int32, percent int) (stable, canary int32) {
+	if percent <= 0 {
+		return total, 0
+	}
 	if percent >= 100 {
 		return 0, total
 	}

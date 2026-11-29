@@ -84,6 +84,7 @@ func TestSplit(t *testing.T) {
 		{3, 99, 1, 2}, // never all of it before 100
 		{2, 50, 1, 1},
 		{100, 7, 93, 7},
+		{10, 0, 10, 0}, // percent 0 means everything on stable
 	}
 	for _, c := range cases {
 		s, k := Split(c.total, c.pct)
