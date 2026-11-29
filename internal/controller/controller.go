@@ -139,7 +139,7 @@ func (c *Controller) Tick(ctx context.Context) (Report, error) {
 		if err := c.begin(ctx); err != nil {
 			return c.report(health.Unknown, gate.Decision{Action: gate.Hold, Reason: "start failed"}, nil), err
 		}
-	} else if err := c.actuate(ctx, func() error { return c.Act.SetStep(ctx, c.Percent(), c.machine.State().String()) }); err != nil {
+	} else if err := c.reassert(ctx); err != nil {
 		// Re-asserting the step repairs drift, and doubles as the retry for a
 		// write that failed last tick.
 		return c.report(health.Unknown, gate.Decision{Action: gate.Hold, Reason: "could not reassert step"}, nil), err
@@ -192,11 +192,26 @@ func (c *Controller) fail(cause error) error {
 	return fmt.Errorf("rollout failed: %w", cause)
 }
 
-// actuate runs a cluster write and keeps the consecutive-failure count.
+// reassert re-applies the current step. A success here does not clear the
+// failure count: most of the time it writes nothing, so it proves nothing
+// about whether the next promote or rollback write will land.
+func (c *Controller) reassert(ctx context.Context) error {
+	return c.count(func() error { return c.Act.SetStep(ctx, c.Percent(), c.machine.State().String()) })
+}
+
+// actuate runs a cluster write that moves the rollout and keeps the
+// consecutive-failure count; a success clears it.
 func (c *Controller) actuate(ctx context.Context, f func() error) error {
-	err := f()
+	err := c.count(f)
 	if err == nil {
 		c.actFailures = 0
+	}
+	return err
+}
+
+func (c *Controller) count(f func() error) error {
+	err := f()
+	if err == nil {
 		return nil
 	}
 	c.actFailures++
