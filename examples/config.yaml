@@ -1,0 +1,31 @@
+# Canary for the checkout service: two Deployments, one stable, one canary.
+namespace: shop
+stable: checkout-stable
+canary: checkout-canary
+
+# Share of the fleet that runs the canary at each step, in percent.
+steps: [5, 25, 50, 100]
+
+interval: 30s            # how often the canary is evaluated
+healthyEvaluations: 3    # consecutive healthy evaluations before a step is promoted
+rollbackAfter: 2         # consecutive unhealthy evaluations before rollback
+stepTimeout: 30m         # a step that has not promoted by then is rolled back
+
+prometheus:
+  url: http://prometheus.monitoring:9090
+  timeout: 5s
+  maxStaleness: 2m       # older samples, or a canary not scraped for this long, count as unknown
+
+slo:
+  objective: 0.999       # 99.9% of requests succeed, over a 30 day period
+  windows:               # both windows of a pair must be over the burn rate
+    - {long: 1h, short: 5m, burn: 14.4}   # 2% of the monthly budget in an hour
+    - {long: 6h, short: 30m, burn: 6}     # 5% of the monthly budget in six hours
+  latencyP99: 500ms
+  latencyWindow: 5m
+
+metrics:
+  requests: http_requests_total
+  errors: code=~"5.."
+  duration: http_request_duration_seconds
+  selector: deployment="checkout-canary"
